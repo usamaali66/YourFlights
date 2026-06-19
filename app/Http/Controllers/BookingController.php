@@ -51,7 +51,7 @@ class BookingController extends Controller
     }
 
     $srno = 1;
-    $booking = $query->paginate(10)->withQueryString();
+    $booking = $query->get();
     $users = User::all();
 
     return view('booking.index', compact('booking', 'users', 'srno'));
