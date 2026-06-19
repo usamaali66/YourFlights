@@ -1,0 +1,258 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Airline;
+use App\Models\Booking;
+use App\Models\Passenger;
+use App\Models\Supplier;
+use Illuminate\Http\Request;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
+use RealRashid\SweetAlert\Facades\Alert;
+
+class BookingController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        $srno = 1;
+        $booking = Booking::all();
+        return view('booking.index', compact('srno', 'booking'));
+    }
+
+    /**
+     * Show the form for creating a new resource.
+     */
+    public function create()
+    {
+        $supplier = Supplier::all();
+        $airlines = Airline::all();
+        return view('booking.create', compact('supplier','airlines'));
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        // dd($request->all());
+            $request->validate([
+            'supplier_id' => 'required',
+            'title' => 'required',
+            'cus_name' => 'required',
+            'phone' => 'required',
+            'email' => 'required',
+            'post_code' => 'required',
+            'baggage' => 'required',
+            'booking_conf_num' => 'required',
+            'dept_loc' => 'required',
+            'dest_loc' => 'required',
+            'dept_date' => 'required',
+            'flight_type' => 'required',
+            'flight_class' => 'required',
+            'airline_id' => 'required',
+            'flight_details' => 'required',
+            'sale_price' => 'required',
+            'supplier_cost' => 'required',
+            'profit' => 'required',
+            'payment_type' => 'required',
+            'no_passengers' => 'required',
+
+            'pass_title' => 'required|array',
+            'pass_first_name' => 'required|array',
+            'pass_sr_name' => 'required|array',
+            'pass_age' => 'required|array',
+            'pass_price' => 'required|array',
+
+        ]);
+        $profit = $request->sale_price - $request->supplier_cost;
+        $pin = mt_rand(1000000, 9999999)
+            .date('Y');
+        $invoicestring = str_shuffle($pin);
+       $booking = Booking::create([
+            'supplier_id' => $request->supplier_id,
+            'user_id' => Auth::user()->id,
+            'title' => $request->title,
+            'invoice_number' => $invoicestring,
+            'cus_name' => $request->cus_name,
+            'phone' => $request->phone,
+            'email' => $request->email,
+            'post_code' => $request->post_code,
+            'baggage' => $request->baggage,
+            'booking_conf_num' => $request->booking_conf_num,
+            'dept_loc' => $request->dept_loc,
+            'dest_loc' => $request->dest_loc,
+            'dept_date' => Carbon::parse($request->dept_date)->format('Y-m-d'),
+            'return_date' => Carbon::parse($request->return_date)->format('Y-m-d'),
+            'flight_type' => $request->flight_type ,
+            'flight_class'  => $request->flight_class,
+            'stop_over' => $request->stop_over,
+            'airline_id'  => $request->airline_id,
+            'flight_details'  => $request->flight_details,
+            'sale_price'  => $request->sale_price,
+            'supplier_cost' => $request->supplier_cost,
+            'profit' => $profit,
+            'payment_type' => $request->payment_type,
+            'recived_amount' => $request->recived_amount,
+            'remaining_amount' => $request->remaining_amount,
+            'due_date' => Carbon::parse($request->due_date)->format('Y-m-d'),
+            'no_passengers' => $request->no_passengers,
+        ]);
+        foreach ($request->pass_title as $index => $title) {
+        Passenger::create([
+            'booking_id' => $booking->id,
+            'title' => $title,
+            'f_name' => $request->pass_first_name[$index],
+            'm_name' => $request->pass_m_name[$index] ?? null,
+            'sr_name' => $request->pass_sr_name[$index],
+            'age' => $request->pass_age[$index],
+            'price' => $request->pass_price[$index],
+        ]);
+    }
+        Alert::success('Success', "New Booking Added!");
+        return redirect()->route('booking.index');
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show( $id)
+    {
+        $booking = Booking::findOrFail($id);
+        // dd($booking);
+        return view('booking.detail', compact('booking'));
+    }
+
+    /**
+     * Show the form for editing the specified resource.
+     */
+    public function edit( $id)
+    {
+        $booking = Booking::findOrFail($id);
+        $airlines = Airline::all();
+        $supplier = Supplier::all();
+        $passengers = Passenger::where('booking_id', $booking->id)->get();
+
+        return view('booking.edit', compact('booking', 'airlines', 'supplier', 'passengers'));
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+public function update(Request $request, $id)
+{
+    $request->validate([
+        'supplier_id' => 'required',
+        'title' => 'required',
+        'cus_name' => 'required',
+        'phone' => 'required',
+        'email' => 'required',
+        'post_code' => 'required',
+        'baggage' => 'required',
+        'booking_conf_num' => 'required',
+        'dept_loc' => 'required',
+        'dest_loc' => 'required',
+        'dept_date' => 'required',
+        'flight_type' => 'required',
+        'flight_class' => 'required',
+        'airline_id' => 'required',
+        'flight_details' => 'required',
+        'sale_price' => 'required',
+        'supplier_cost' => 'required',
+        'profit' => 'required',
+        'payment_type' => 'required',
+        'no_passengers' => 'required',
+
+        'pass_title' => 'required|array',
+        'pass_first_name' => 'required|array',
+        'pass_sr_name' => 'required|array',
+        'pass_age' => 'required|array',
+        'pass_price' => 'required|array',
+    ]);
+
+    $booking = Booking::findOrFail($id);
+
+    $profit = $request->sale_price - $request->supplier_cost;
+
+    $booking->update([
+        'supplier_id' => $request->supplier_id,
+        'title' => $request->title,
+        'cus_name' => $request->cus_name,
+        'phone' => $request->phone,
+        'email' => $request->email,
+        'post_code' => $request->post_code,
+        'baggage' => $request->baggage,
+        'booking_conf_num' => $request->booking_conf_num,
+        'stop_over' => $request->stop_over,
+        'dept_loc' => $request->dept_loc,
+        'dest_loc' => $request->dest_loc,
+        'dept_date' => Carbon::parse($request->dept_date)->format('Y-m-d'),
+        'return_date' => Carbon::parse($request->return_date)->format('Y-m-d'),
+        'flight_type' => $request->flight_type,
+        'flight_class' => $request->flight_class,
+        'airline_id' => $request->airline_id,
+        'flight_details' => $request->flight_details,
+        'sale_price' => $request->sale_price,
+        'supplier_cost' => $request->supplier_cost,
+        'profit' => $profit,
+        'payment_type' => $request->payment_type,
+        'recived_amount' => $request->recived_amount,
+        'remaining_amount' => $request->remaining_amount,
+        'due_date' => Carbon::parse($request->due_date)->format('Y-m-d'),
+        'no_passengers' => $request->no_passengers,
+    ]);
+
+    // Delete existing passengers
+    $booking->passengers()->delete();
+
+    // Recreate passengers
+    foreach ($request->pass_title as $index => $title) {
+        Passenger::create([
+            'booking_id' => $booking->id,
+            'title' => $title,
+            'f_name' => $request->pass_first_name[$index],
+            'm_name' => $request->pass_m_name[$index] ?? null,
+            'sr_name' => $request->pass_sr_name[$index],
+            'age' => $request->pass_age[$index],
+            'price' => $request->pass_price[$index],
+        ]);
+    }
+
+    Alert::success('Updated', "Booking updated successfully!");
+    return redirect()->route('booking.index');
+}
+
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy($id)
+    {
+         $booking = Booking::findOrFail($id);
+       $booking->delete();
+       Alert::success('Success','Booking Deleted Successfully!');
+       return redirect()->route('booking.index');
+    }
+     public function ckeditor(Request $request)
+    {
+        if ($request->hasFile('upload')) {
+            $originName = $request->file('upload')->getClientOriginalName();
+            $fileName = pathinfo($originName, PATHINFO_FILENAME);
+            $extension = $request->file('upload')->getClientOriginalExtension();
+            $fileName = $fileName.'_'.time().'.'.$extension;
+
+            $request->file('upload')->move('assets/blog_content', $fileName);
+
+            $CKEditorFuncNum = $request->input('CKEditorFuncNum');
+            $url = asset('/assets/flight_content/'.$fileName);
+            $msg = 'Image uploaded successfully';
+            $response = "<script>window.parent.CKEDITOR.tools.callFunction($CKEditorFuncNum, '$url', '$msg')</script>";
+
+            @header('Content-type: text/html; charset=utf-8');
+            echo $response;
+        }
+    }
+}
