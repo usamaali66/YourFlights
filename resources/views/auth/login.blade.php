@@ -99,7 +99,7 @@ License: You must have a valid license purchased only from themeforest(the above
                                 </div>
                             </form>
                         </div>
-                        <div class="intro-x mt-10 xl:mt-8 text-slate-600 dark:text-slate-500 text-center xl:text-left"> Copyright all Right Reserved 2022 | Developed and Managed by <a class="text-primary dark:text-slate-200" href=""> Ali Rajpoot </a> </div>
+                        <div class="intro-x mt-10 xl:mt-8 text-slate-600 dark:text-slate-500 text-center xl:text-left"> Copyright all Right Reserved 2026 | Developed and Managed by <a class="text-primary dark:text-slate-200" href="https://www.linkedin.com/in/muhammad-usama-ali-887796214"> Ali Rajpoot </a> </div>
                     </div>
                 </div>
                 <!-- END: Login Form -->

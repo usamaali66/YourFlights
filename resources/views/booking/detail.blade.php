@@ -328,7 +328,7 @@ Powerd By The Your Flight Hub Limited
 </p>
 <p class="text-center">
 <a href="mailto: info@yourflighthub.co.uk"><span class="m-r-10"><i class="fa fa-fw fa-lg fa-globe"></i>   info@yourflighthub.co.uk</span></a>
-<a href="#"><span class="m-r-10"><i class="fa fa-fw fa-lg fa-globe"></i> 7 Bell Yard London WC2A 2JR England
+<a href="#"><span class="m-r-10"><i class="fa fa-fw fa-lg fa-globe"></i> Office No 17668 182-184, High Street North, London, England, E6 2JA
 </span></a>
 </p>
 </div>

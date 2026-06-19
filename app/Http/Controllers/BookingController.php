@@ -6,6 +6,7 @@ use App\Models\Airline;
 use App\Models\Booking;
 use App\Models\Passenger;
 use App\Models\Supplier;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -16,11 +17,44 @@ class BookingController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $srno = 1;
-        $booking = Booking::all();
-        return view('booking.index', compact('srno', 'booking'));
+       $query = Booking::with('user') // assuming 'user' is the agent relationship
+                    ->latest();
+
+    // Filter by Invoice Number
+    if ($request->filled('invoice_number')) {
+        $query->where('invoice_number', 'like', '%' . $request->invoice_number . '%');
+    }
+
+    // Filter by Date Range (using created_at or dept_date — adjust as needed)
+    if ($request->filled('date_from')) {
+        $query->whereDate('created_at', '>=', $request->date_from);
+    }
+    if ($request->filled('date_to')) {
+        $query->whereDate('created_at', '<=', $request->date_to);
+    }
+
+    // Filter by Customer Name
+    if ($request->filled('cus_name')) {
+        $query->where('cus_name', 'like', '%' . $request->cus_name . '%');
+    }
+
+    // Filter by Phone Number
+    if ($request->filled('phone')) {
+        $query->where('phone', 'like', '%' . $request->phone . '%');
+    }
+
+    // Filter by Agent (user_id)
+    if ($request->filled('user_id')) {
+        $query->where('user_id', $request->user_id);
+    }
+
+    $srno = 1;
+    $booking = $query->paginate(10)->withQueryString();
+    $users = User::all();
+
+    return view('booking.index', compact('booking', 'users', 'srno'));
     }
 
     /**

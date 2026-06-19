@@ -13,12 +13,58 @@ $perm = App\Models\perm::where('role_id', $user->role_id)->where('name', "airlin
         <div class="content content--top-nav">
             <div class="intro-y flex items-center mt-8">
                 <h2 class="text-lg font-medium mr-auto">
-                    Airline
+                    Bookings
                 </h2>
                @if ($perm->create == 1)
-               <a href="{{route('airline.create')}}" class="btn btn-primary shadow-md mr-2">Add New Airline</a>
+               <a href="{{route('airline.create')}}" class="btn btn-primary shadow-md mr-2">Add New Booking</a>
                @endif
             </div>
+                            <form method="GET"  class="intro-y  grid grid-cols-12 gap-6 mt-5" style="display: flex;">
+                                <div class="col-span-12 sm:col-span-2">
+                                    <label>Invoice ID</label>
+                                    <input type="text" name="invoice_number" class="form-control" 
+                                        placeholder="Search Invoice ID..."
+                                        value="{{ request('invoice_number') }}">
+                                </div>
+                                <div class="col-span-12 sm:col-span-2">
+                                    <label>Date From</label>
+                                    <input type="date" name="date_from" class="form-control" 
+                                        value="{{ request('date_from') }}">
+                                </div>
+                                <div class="col-span-12 sm:col-span-2">
+                                    <label>Date To</label>
+                                    <input type="date" name="date_to" class="form-control" 
+                                        value="{{ request('date_to') }}">
+                                </div>
+                                <div class="col-span-12 sm:col-span-2">
+                                    <label>Customer Name</label>
+                                    <input type="text" name="cus_name" class="form-control" 
+                                        placeholder="Search Name..."
+                                        value="{{ request('cus_name') }}">
+                                </div>
+                                <div class="col-span-12 sm:col-span-2">
+                                    <label>Phone Number</label>
+                                    <input type="text" name="phone" class="form-control" 
+                                        placeholder="Search Phone..."
+                                        value="{{ request('phone') }}">
+                                </div>
+                                <div class="col-span-12 sm:col-span-2">
+                                    <label>Agent Name</label>
+                                    <select name="user_id" class="form-control">
+                                        <option value="">-- All Agents --</option>
+                                        @foreach($users as $user)
+                                            <option value="{{ $user->id }}" 
+                                                {{ request('user_id') == $user->id ? 'selected' : '' }}>
+                                                {{ $user->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-span-12 flex items-center gap-2">
+                                    <button class="btn btn-primary" type="submit">Filter</button>
+                                    <a href="{{ route('booking.index') }}" class="btn btn-secondary">Reset</a>
+                                </div>
+                            </form>
                                 <!-- BEGIN: Striped Rows -->
                                 <div class="intro-y box mt-5">
                                     <div class="p-5" id="striped-rows-table">
@@ -31,6 +77,7 @@ $perm = App\Models\perm::where('role_id', $user->role_id)->where('name', "airlin
                                                             <th class="whitespace-nowrap">Invoice ID</th>
                                                             <th class="whitespace-nowrap">Date</th>
                                                              <th class="whitespace-nowrap">Name</th>
+                                                             <th class="whitespace-nowrap">Payment Type</th>
                                                              <th class="whitespace-nowrap">Phone Number</th>
                                                              <th class="whitespace-nowrap">Agent Name</th>
                                                             <th class="whitespace-nowrap">Action</th>
@@ -48,6 +95,11 @@ $perm = App\Models\perm::where('role_id', $user->role_id)->where('name', "airlin
                                                             <td>{{$item->invoice_number}}</td>
                                                             <td>{{$item->created_at}}</td>
                                                             <td>{{$item->cus_name}}</td>
+                                                            <td>@if($item->payment_type == 'Full')
+                                                                <span class=" btn badge bg-success" style="color: #000">Full Payment</span>
+                                                                @else
+                                                                <span class=" btn badge bg-warning" style="color: #000">Partial Payment</span>
+                                                                @endif</td>
                                                             <td>{{$item->phone}}</td>
                                                             <td>{{$item->user->name}}</td>
                                                              <td> @if($perm->edit == 1 )<a class="btn btn-warning mr-1 mb-2" href="{{ route('booking.edit',$item->id) }}" > <i data-lucide="edit" style="color: #fff" class="w-5 h-5"></i> </a>@endif
