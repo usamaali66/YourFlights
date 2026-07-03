@@ -148,7 +148,7 @@ $perm = App\Models\perm::where('role_id', $user->role_id)->where('name', "airlin
                                                                                     $latestComment = $item->comments->sortByDesc('date')->first();
                                                                                 @endphp
                                                                                 <div class="mt-2">
-                                                                                    <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">
+                                                                                    <span class="inline-flex items-center rounded-full  px-2.5 py-1 text-xs text-slate-700"  style="background-color: #ffd48a;">
                                                                                         <strong class="mr-1">Latest Comment:</strong> {{ $latestComment->text }}
                                                                                         <span class="ml-2 text-slate-500">By {{ $latestComment->user?->name ?? 'Unknown' }} on {{ \Carbon\Carbon::parse($latestComment->date)->format('Y-m-d') }}</span>
                                                                                     </span>
