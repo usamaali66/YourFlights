@@ -19,7 +19,7 @@ class BookingController extends Controller
      */
     public function index(Request $request)
     {
-       $query = Booking::with('user') // assuming 'user' is the agent relationship
+       $query = Booking::with('user', 'comments.user')
                     ->latest();
 
     // Filter by Invoice Number
@@ -62,9 +62,10 @@ class BookingController extends Controller
      */
     public function create()
     {
+        $users = User::all();
         $supplier = Supplier::all();
         $airlines = Airline::all();
-        return view('booking.create', compact('supplier','airlines'));
+        return view('booking.create', compact('supplier','airlines', 'users'));
     }
 
     /**
@@ -72,6 +73,9 @@ class BookingController extends Controller
      */
     public function store(Request $request)
     {
+        // $str = "YFHL_01";
+        
+        // dd($invoicestring);
         // dd($request->all());
             $request->validate([
             'supplier_id' => 'required',
@@ -103,9 +107,20 @@ class BookingController extends Controller
 
         ]);
         $profit = $request->sale_price - $request->supplier_cost;
-        $pin = mt_rand(1000000, 9999999)
-            .date('Y');
-        $invoicestring = str_shuffle($pin);
+        // $pin = mt_rand(1000000, 9999999)
+        //     .date('Y');
+        // $invoicestring = str_shuffle($pin);
+        //   $invoicestring = "YFHL1";
+        $booking = Booking::latest()->first();
+        if ($booking) {
+            $str = ($booking->invoice_number);
+            $num = (int) filter_var($str, FILTER_SANITIZE_NUMBER_INT);
+            $invoicestring = "YFHL" . ($num + 1);
+
+        } else {
+            $invoicestring = "YFHL1";
+        }
+
        $booking = Booking::create([
             'supplier_id' => $request->supplier_id,
             'user_id' => Auth::user()->id,
@@ -165,12 +180,13 @@ class BookingController extends Controller
      */
     public function edit( $id)
     {
-        $booking = Booking::findOrFail($id);
+        $users = User::all();
+        $booking = Booking::with('comments.user')->findOrFail($id);
         $airlines = Airline::all();
         $supplier = Supplier::all();
         $passengers = Passenger::where('booking_id', $booking->id)->get();
 
-        return view('booking.edit', compact('booking', 'airlines', 'supplier', 'passengers'));
+        return view('booking.edit', compact('booking', 'airlines', 'supplier', 'passengers', 'users'));
     }
 
     /**

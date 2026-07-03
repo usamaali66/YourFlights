@@ -257,7 +257,7 @@ Fax: (123) 456-7890
 </div>
     @if($booking->payment_type == "Partial")
 <div class="sub-price">
-<small>Recived Amount</small>
+<small>Received Amount</small>
 <span class="text-inverse">£{{ (int) $booking->recived_amount}}<span class="currancy">GBP</span></span>
 </div>
 <div class="sub-price">

@@ -31,7 +31,7 @@
                                         <select data-placeholder="Select Supplier" class="tom-select w-full"
                                             name="supplier_id">
                                             @foreach ($supplier as $item)
-                                                <option>Please Select</option>
+                                                <option value="">Please Select</option>
                                                 <option value="{{ $item->id }}">{{ $item->name }}</option>
                                             @endforeach
                                         </select>
@@ -174,7 +174,7 @@
                                         <select data-placeholder="Select Airline" class="tom-select w-full"
                                             name="airline_id">
                                             @foreach ($airlines as $item)
-                                                <option>Please Select</option>
+                                                <option value="">Please Select</option>
                                                 <option value="{{ $item->id }}">{{ $item->name }}</option>
                                             @endforeach
                                         </select>

@@ -50,6 +50,10 @@ public function airline(){
 public function passengers() {
     return $this->hasMany(Passenger::class);
 }
+public function comments()
+{
+    return $this->hasMany(Comment::class, 'booking_id');
+}
 }
 
 

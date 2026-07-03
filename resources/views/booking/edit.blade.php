@@ -1,4 +1,53 @@
 @extends('layouts.app')
+@section('css')
+<style>
+    #comment-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(0, 0, 0, 0.65);
+        align-items: flex-start;
+        justify-content: center;
+        padding: 6rem 1rem 1rem;
+        overflow-y: auto;
+            top: 0px;
+    }
+
+    #comment-modal.show {
+        display: flex;
+    }
+
+    #comment-modal .modal-content {
+        width: 100%;
+        max-width: 900px;
+        margin-top: 1rem;
+        max-height: calc(100vh - 4rem);
+        background: #ffffff;
+        border-radius: 1rem;
+        box-shadow: 0 25px 60px rgba(15, 23, 42, 0.2);
+        overflow: hidden;
+    }
+
+    #comment-modal .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.25rem 1.75rem;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    #comment-modal .modal-body {
+        padding: 1.75rem;
+        max-height: calc(100vh - 9rem);
+        overflow-y: auto;
+    }
+
+    body.modal-open {
+        overflow: hidden;
+    }
+</style>
+@endsection
 @section('content')
     <div class="content content--top-nav">
         <div class="intro-y flex items-center mt-8">
@@ -24,7 +73,24 @@
                         @endif
 
                         {{-- Supplier --}}
+                                                            @php
+                                                            $user = Auth::user();
+                                                        @endphp
+                        @if($user->role_id == 1)
                         <div class="grid grid-cols-12 gap-6 mt-3">
+                            <div class="col-span-12 lg:col-span-6">
+                                <label>Users</label>
+                                <select class="tom-select w-full" name="user_id">
+                                    <option value="">Please Select</option>
+                                    @foreach ($users as $item)
+                                        <option value="{{ $item->id }}"
+                                            {{ $booking->user_id == $item->id ? 'selected' : '' }} >
+                                            {{ $item->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            @endif
                             <div class="col-span-12 lg:col-span-6">
                                 <label>Supplier</label>
                                 <select class="tom-select w-full" name="supplier_id">
@@ -288,12 +354,96 @@
                             </div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary mt-5">Update Booking</button>
+                        <div class="flex flex-wrap items-center gap-2 mt-5">
+                            <button type="submit" class="btn btn-primary">Update Booking</button>
+                            <button type="button" class="btn btn-secondary" onclick='openCommentModal({{ $booking->id }}, @json($booking->cus_name))'>Add Comment</button>
+                        </div>
                     </form>
+
+
                 </div>
             </div>
         </div>
+
+        <div class="intro-y box mt-8 p-5">
+            <h3 class="text-lg font-semibold mb-4">Booking Comments</h3>
+            @if($booking->comments->isEmpty())
+                <div class="text-slate-500">No comments have been added for this booking yet.</div>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="table table-report table-striped">
+                        <thead>
+                            <tr>
+                                <th class="whitespace-nowrap">Date</th>
+                                <th class="whitespace-nowrap">Comment</th>
+                                <th class="whitespace-nowrap">Name</th>
+                                <th class="whitespace-nowrap">Email</th>
+                                <th class="whitespace-nowrap">Role</th>
+                                <th class="whitespace-nowrap">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($booking->comments->sortByDesc('date') as $comment)
+                                <tr>
+                                    <td>{{ \Carbon\Carbon::parse($comment->date)->format('Y-m-d') }}</td>
+                                    <td>{{ $comment->text }}</td>
+                                    <td>{{ $comment->user?->name ?? 'Unknown' }}</td>
+                                    <td>{{ $comment->user?->email ?? 'Unknown' }}</td>
+                                    <td>{{ $comment->user?->roles?->name ?? 'Unknown' }}</td>
+
+                                    @if($user->role_id == 1)
+                                    <td>
+                                        <a href="{{ route('cmnt.delete', $comment->id) }}" class="btn btn-danger btn-sm" onclick="return confirm('Delete this comment?');">Delete</a>
+                                    </td>
+                                    @endif
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
     </div>
+
+                        <div id="comment-modal">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h2 class="text-2xl font-semibold">Add Comment</h2>
+                                <button type="button" onclick="closeCommentModal()" class="text-slate-500 hover:text-slate-900 text-3xl leading-none">×</button>
+                            </div>
+                            <form id="comment-form" method="POST" action="{{ route('cmnt.store') }}" class="modal-body">
+                                @csrf
+                                <input type="hidden" name="booking_id" id="commentModalBookingId" value="{{ $booking->id }}">
+                                <div class="grid gap-5">
+                                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="form-label">Booking ID</label>
+                                            <input type="text" id="commentModalBookingIdReadonly" class="form-control" readonly value="{{ $booking->id }}">
+                                        </div>
+                                        <div>
+                                            <label class="form-label">Client Name</label>
+                                            <input type="text" id="commentModalClientName" class="form-control" readonly value="{{ $booking->cus_name }}">
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="form-label">Comment Date</label>
+                                            <input type="date" name="date" class="form-control" required>
+                                        </div>
+                                        <div></div>
+                                    </div>
+                                    <div>
+                                        <label class="form-label">Comment</label>
+                                        <textarea name="text" class="form-control" rows="5" required></textarea>
+                                    </div>
+                                    <div class="flex items-center justify-end gap-3 mt-4">
+                                        <button type="button" onclick="closeCommentModal()" class="btn btn-secondary">Cancel</button>
+                                        <button type="submit" class="btn btn-primary">Save Comment</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
 @endsection
 
 @section('js')
@@ -313,6 +463,56 @@
                 }
             });
         });
+
+        const commentModal = document.getElementById('comment-modal');
+        const commentForm = document.getElementById('comment-form');
+
+        function openCommentModal(bookingId, clientName) {
+            if (!commentModal || !commentForm) return;
+            document.getElementById('commentModalBookingId').value = bookingId;
+            document.getElementById('commentModalBookingIdReadonly').value = bookingId;
+            document.getElementById('commentModalClientName').value = clientName;
+            commentModal.classList.add('show');
+            document.body.classList.add('modal-open');
+        }
+
+        function closeCommentModal() {
+            if (!commentModal || !commentForm) return;
+            commentModal.classList.remove('show');
+            document.body.classList.remove('modal-open');
+            commentForm.reset();
+        }
+
+        if (commentForm) {
+            commentForm.addEventListener('submit', function (event) {
+                event.preventDefault();
+                const formData = new FormData(commentForm);
+                const tokenInput = commentForm.querySelector('input[name="_token"]');
+                const token = tokenInput ? tokenInput.value : '';
+                fetch(commentForm.action, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': token,
+                        'Accept': 'application/json'
+                    },
+                    body: formData,
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(err => Promise.reject(err));
+                    }
+                    return response.json();
+                })
+                .then(() => {
+                    closeCommentModal();
+                    window.location.reload();
+                })
+                .catch(error => {
+                    console.error(error);
+                    alert('Unable to save comment. Please try again.');
+                });
+            });
+        }
     </script>
     {{-- <script>
     $(document).ready(function () {

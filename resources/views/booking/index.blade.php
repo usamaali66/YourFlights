@@ -16,7 +16,7 @@ $perm = App\Models\perm::where('role_id', $user->role_id)->where('name', "airlin
                     Bookings
                 </h2>
                @if ($perm->create == 1)
-               <a href="{{route('airline.create')}}" class="btn btn-primary shadow-md mr-2">Add New Booking</a>
+               <a href="{{route('booking.create')}}" class="btn btn-primary shadow-md mr-2">Add New Booking</a>
                @endif
             </div>
                             <form method="GET"  class="intro-y  grid grid-cols-12 gap-6 mt-5" style="display: flex;">
@@ -75,8 +75,9 @@ $perm = App\Models\perm::where('role_id', $user->role_id)->where('name', "airlin
                                                         <tr>
                                                             <th class="whitespace-nowrap">Sr.</th>
                                                             <th class="whitespace-nowrap">Invoice ID</th>
-                                                            <th class="whitespace-nowrap">Date</th>
+                                                            <th class="whitespace-nowrap">Booking Date</th>
                                                              <th class="whitespace-nowrap">Name</th>
+                                                            <th class="whitespace-nowrap">Travelling Date</th>
                                                              <th class="whitespace-nowrap">Payment Type</th>
                                                              <th class="whitespace-nowrap">Phone Number</th>
                                                              <th class="whitespace-nowrap">Agent Name</th>
@@ -88,41 +89,75 @@ $perm = App\Models\perm::where('role_id', $user->role_id)->where('name', "airlin
                                                             $user = Auth::user();
                                                         @endphp
                                                         @if($user->role_id == 1)
-                                                        @foreach ($booking as $item)
-                                                        
-                                                        <tr>
-                                                            <td>{{$srno++}}</td>
-                                                            <td>{{$item->invoice_number}}</td>
-                                                            <td>{{$item->created_at}}</td>
-                                                            <td>{{$item->cus_name}}</td>
-                                                            <td>@if($item->payment_type == 'Full')
-                                                                <span class=" btn badge bg-success" style="color: #000">Full Payment</span>
-                                                                @else
-                                                                <span class=" btn badge bg-warning" style="color: #000">Partial Payment</span>
-                                                                @endif</td>
-                                                            <td>{{$item->phone}}</td>
-                                                            <td>{{$item->user->name}}</td>
-                                                             <td> @if($perm->edit == 1 )<a class="btn btn-warning mr-1 mb-2" href="{{ route('booking.edit',$item->id) }}" > <i data-lucide="edit" style="color: #fff" class="w-5 h-5"></i> </a>@endif
-                                                                @if($perm->view == 1)<a href="{{route('booking.detail', $item->id)}}" class="btn btn-success mr-1 mb-2"> <i data-lucide="eye" class="w-5 h-5" style="color: #fff"></i> </a>@endif
-                                                                @if($perm->delete == 1  )<a  href="{{route('booking.delete', $item->id)}}"  class="btn btn-danger mr-1 mb-2"> <i data-lucide="trash" class="w-5 h-5"></i> </a>@endif </td>
-                                                        </tr>
-                                                        @endforeach
+                                                            @foreach ($booking as $item)
+                                                                <tr>
+                                                                    <td>{{$srno++}}</td>
+                                                                    <td>{{$item->invoice_number}}</td>
+                                                                    <td>{{ $item->created_at->format('Y-m-d') }}</td>
+                                                                    <td>{{$item->cus_name}}</td>
+                                                                    <td>{{$item->dept_date}}</td>
+                                                                    <td>@if($item->payment_type == 'Full')
+                                                                        <span class="btn badge bg-success" style="color: #000">Full Payment</span>
+                                                                        @else
+                                                                        <span class="btn badge bg-warning" style="color: #000">Partial Payment</span>
+                                                                        @endif</td>
+                                                                    <td>{{$item->phone}}</td>
+                                                                    <td>{{$item->user->name}}</td>
+                                                                            <td>
+                                                                        @if($perm->edit == 1 )<a class="btn btn-warning mr-1 mb-2" href="{{ route('booking.edit',$item->id) }}" > <i data-lucide="edit" style="color: #fff" class="w-5 h-5"></i> </a>@endif
+                                                                        @if($perm->view == 1)<a href="{{route('booking.detail', $item->id)}}" class="btn btn-success mr-1 mb-2"> <i data-lucide="eye" class="w-5 h-5" style="color: #fff"></i> </a>@endif
+                                                                        @if($perm->delete == 1  )<a  href="{{route('booking.delete', $item->id)}}"  class="btn btn-danger mr-1 mb-2"> <i data-lucide="trash" class="w-5 h-5"></i> </a>@endif
+                                                                        @if($item->comments->count() > 0)
+                                                                            @php
+                                                                                $latestComment = $item->comments->sortByDesc('date')->first();
+                                                                            @endphp
+                                                                            <div class="mt-2" class="background-warning" >
+                                                                                <span class="inline-flex items-center rounded-full  px-2.5 py-1 text-xs text-slate-700" style="background-color: #ffd48a;" >
+                                                                                    <strong class="mr-1">Latest Comment:</strong> {{ $latestComment->text }}
+                                                                                    <span class="ml-2 text-slate-500">By {{ $latestComment->user?->name ?? 'Unknown' }} on {{ \Carbon\Carbon::parse($latestComment->date)->format('Y-m-d') }}</span>
+                                                                                </span>
+                                                                            </div>
+                                                                        @endif
+                                                                    </td>
+                                                                </tr>
+
+
+                                                            @endforeach
                                                         @else
-                                                         @foreach ($booking as $item)
-                                                            @if($item->user_id == $user->id)
-                                                                                                        <tr>
-                                                                <td>{{$srno++}}</td>
-                                                                <td>{{$item->invoice_number}}</td>
-                                                                <td>{{$item->created_at}}</td>
-                                                                <td>{{$item->cus_name}}</td>
-                                                                <td>{{$item->phone}}</td>
-                                                                <td>{{$item->user->name}}</td>
-                                                                 <td> @if($perm->edit == 1 )<a class="btn btn-warning mr-1 mb-2" href="{{ route('booking.edit',$item->id) }}" > <i data-lucide="edit" style="color: #fff" class="w-5 h-5"></i> </a>@endif
-                                                                    @if($perm->view == 1)<a href="{{route('booking.detail', $item->id)}}" class="btn btn-success mr-1 mb-2"> <i data-lucide="eye" class="w-5 h-5" style="color: #fff"></i> </a>@endif
-                                                                    @if($perm->delete == 1  )<a  href="{{route('booking.delete', $item->id)}}"  class="btn btn-danger mr-1 mb-2"> <i data-lucide="trash" class="w-5 h-5"></i> </a>@endif </td>
-                                                            </tr>
-                                                            @endif
-                                                        @endforeach
+                                                            @foreach ($booking as $item)
+                                                                @if($item->user_id == $user->id)
+                                                                    <tr>
+                                                                        <td>{{$srno++}}</td>
+                                                                        <td>{{$item->invoice_number}}</td>
+                                                                        <td>{{ $item->created_at->format('Y-m-d') }}</td>
+                                                                        <td>{{$item->cus_name}}</td>
+                                                                        <td>{{$item->dept_date}}</td>
+                                                                        <td>@if($item->payment_type == 'Full')
+                                                                            <span class="btn badge bg-success" style="color: #000">Full Payment</span>
+                                                                            @else
+                                                                            <span class="btn badge bg-warning" style="color: #000">Partial Payment</span>
+                                                                            @endif</td>
+                                                                        <td>{{$item->phone}}</td>
+                                                                        <td>{{$item->user->name}}</td>
+                                                                        <td>
+                                                                            @if($perm->edit == 1 )<a class="btn btn-warning mr-1 mb-2" href="{{ route('booking.edit',$item->id) }}" > <i data-lucide="edit" style="color: #fff" class="w-5 h-5"></i> </a>@endif
+                                                                            @if($perm->view == 1)<a href="{{route('booking.detail', $item->id)}}" class="btn btn-success mr-1 mb-2"> <i data-lucide="eye" class="w-5 h-5" style="color: #fff"></i> </a>@endif
+                                                                            @if($perm->delete == 1  )<a  href="{{route('booking.delete', $item->id)}}"  class="btn btn-danger mr-1 mb-2"> <i data-lucide="trash" class="w-5 h-5"></i> </a>@endif
+                                                                            @if($item->comments->count() > 0)
+                                                                                @php
+                                                                                    $latestComment = $item->comments->sortByDesc('date')->first();
+                                                                                @endphp
+                                                                                <div class="mt-2">
+                                                                                    <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">
+                                                                                        <strong class="mr-1">Latest Comment:</strong> {{ $latestComment->text }}
+                                                                                        <span class="ml-2 text-slate-500">By {{ $latestComment->user?->name ?? 'Unknown' }} on {{ \Carbon\Carbon::parse($latestComment->date)->format('Y-m-d') }}</span>
+                                                                                    </span>
+                                                                                </div>
+                                                                            @endif
+                                                                        </td>
+                                                                    </tr>
+                                                                @endif
+                                                            @endforeach
                                                         @endif
                                                         
                                                         
@@ -134,5 +169,6 @@ $perm = App\Models\perm::where('role_id', $user->role_id)->where('name', "airlin
                                 </div>
                                 <!-- END: Striped Rows -->
         </div>
+
         <!-- END: Content -->
 @endsection

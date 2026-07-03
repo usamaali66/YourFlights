@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Comment;
 use Illuminate\Http\Request;
-use App\Models\Sales;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use RealRashid\SweetAlert\Facades\Alert;
 
 class CommentController extends Controller
@@ -41,17 +41,26 @@ class CommentController extends Controller
      */
     public function store(Request $request)
     {
-
         $request->validate([
+            'booking_id' => 'required|exists:bookings,id',
             'text' => 'required',
+            'date' => 'required|date',
         ]);
+
         Comment::create([
-            'sales_id' => $request->sales_id,
+            'booking_id' => $request->booking_id,
+            'user_id' => Auth::id(),
             'text' => $request->text,
-            'date' => Carbon::now()->format('Y-m-d')
+            'date' => Carbon::parse($request->date)->format('Y-m-d'),
         ]);
+
         Alert::success('Success',"Comment Added Successfully");
-        return redirect()->route('sales');
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['success' => true]);
+        }
+
+        return redirect()->route('booking.index');
     }
 
     /**
@@ -72,11 +81,11 @@ class CommentController extends Controller
      * @return \Illuminate\Http\Response
      */
     public function edit($id)
-    {
-        $comment = Comment::find($id);
-        $sale = Sales::where('id', $comment->sales_id)->first();
-        return view('sale.edit_comment', compact('comment', 'sale'));
-    }
+    // {
+    //     $comment = Comment::find($id);
+    //     $sale = Sales::where('id', $comment->sales_id)->first();
+    //     return view('sale.edit_comment', compact('comment', 'sale'));
+    // }
 
     /**
      * Update the specified resource in storage.
@@ -85,7 +94,7 @@ class CommentController extends Controller
      * @param  \App\Models\Comment  $comment
      * @return \Illuminate\Http\Response
      */
-    public function update(Request $request, $id)
+    // public function update(Request $request, $id)
     {
         $comment = Comment::find($id);
         $request->validate([
@@ -109,8 +118,9 @@ class CommentController extends Controller
     public function destroy($id)
     {
         $comment = Comment::find($id);
+        $booking_id = $comment->booking_id; 
         $comment->delete();
         Alert::success('Success',"Comment Deleted Successfully");
-        return redirect()->route('sales');
+        return redirect()->route('booking.edit', $booking_id);
     }
 }
