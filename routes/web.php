@@ -372,6 +372,8 @@ Route::controller(DepartmentController::class)
     ->middleware('ReuseableMiddleware')
     ->group(function () {
         Route::get('index', 'index')->name('index');
+        Route::get('issued', 'issued')->name('issued');
+        Route::get('clear', 'clear')->name('clear');
         Route::get('create', 'create')->name('create');
         Route::post('store', 'store')->name('store');
         Route::get('/detail/{id}', 'show')->name('detail');
@@ -379,6 +381,10 @@ Route::controller(DepartmentController::class)
         Route::post('update/{id}', 'update')->name('update');
         Route::get('conf-delete/{id}', 'delete')->name('conf-delete');
         Route::get('delete/{id}','destroy')->name('delete');
+        Route::post('move-to-issued/{id}', 'moveToIssued')->name('move.to.issued');
+        Route::post('move-to-clear/{id}', 'moveToClear')->name('move.to.clear');
+        Route::post('move-back-to-booking/{id}', 'moveBackToBooking')->name('move.back.to.booking');
+        Route::post('move-back-to-issued/{id}', 'moveBackToIssued')->name('move.back.to.issued');
     });
     // Ajax
 

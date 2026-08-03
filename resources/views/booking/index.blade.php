@@ -5,6 +5,7 @@
 // $mperm = App\Models\perm;
 $user = Auth::user();
 $perm = App\Models\perm::where('role_id', $user->role_id)->where('name', "airline")->first();
+$bookingPerm = App\Models\perm::where('role_id', $user->role_id)->whereIn('name', ['booking.move_stage', 'booking'])->first();
 // $permuser = App\Models\perm::where('role_id', $user->role_id)->where('name', "Users")->first();
 // $permsheet = App\Models\perm::where('role_id', $user->role_id)->where('name', "Sales")->first();
 ?>
@@ -13,7 +14,13 @@ $perm = App\Models\perm::where('role_id', $user->role_id)->where('name', "airlin
         <div class="content content--top-nav">
             <div class="intro-y flex items-center mt-8">
                 <h2 class="text-lg font-medium mr-auto">
-                    Bookings
+                    @if(isset($stageView) && $stageView === 'issued')
+                        Issued Bookings
+                    @elseif(isset($stageView) && $stageView === 'clear')
+                        Clear Bookings
+                    @else
+                        Bookings
+                    @endif
                 </h2>
                @if ($perm->create == 1)
                <a href="{{route('booking.create')}}" class="btn btn-primary shadow-md mr-2">Add New Booking</a>
@@ -107,6 +114,35 @@ $perm = App\Models\perm::where('role_id', $user->role_id)->where('name', "airlin
                                                                         @if($perm->edit == 1 )<a class="btn btn-warning mr-1 mb-2" href="{{ route('booking.edit',$item->id) }}" > <i data-lucide="edit" style="color: #fff" class="w-5 h-5"></i> </a>@endif
                                                                         @if($perm->view == 1)<a href="{{route('booking.detail', $item->id)}}" class="btn btn-success mr-1 mb-2"> <i data-lucide="eye" class="w-5 h-5" style="color: #fff"></i> </a>@endif
                                                                         @if($perm->delete == 1  )<a  href="{{route('booking.delete', $item->id)}}"  class="btn btn-danger mr-1 mb-2"> <i data-lucide="trash" class="w-5 h-5"></i> </a>@endif
+                                                                        @php
+                                                                            $canMoveStage = $bookingPerm && $bookingPerm->edit == 1;
+                                                                        @endphp
+                                                                        @if($canMoveStage)
+                                                                            @if($item->booking_stage === 'booking')
+                                                                                <form method="POST" action="{{ route('booking.move.to.issued', $item->id) }}" class="inline-block mt-1">
+                                                                                    @csrf
+                                                                                    <button type="submit" class="btn btn-primary mr-1 mb-2">Move to Issued</button>
+                                                                                </form>
+                                                                            @elseif($item->booking_stage === 'issued')
+                                                                                <form method="POST" action="{{ route('booking.move.to.clear', $item->id) }}" class="inline-block mt-1">
+                                                                                    @csrf
+                                                                                    <button type="submit" class="btn btn-primary mr-1 mb-2">Move to Clear</button>
+                                                                                </form>
+                                                                                <form method="POST" action="{{ route('booking.move.back.to.booking', $item->id) }}" class="inline-block mt-1">
+                                                                                    @csrf
+                                                                                    <button type="submit" class="btn btn-secondary mr-1 mb-2">Move Back to Booking</button>
+                                                                                </form>
+                                                                            @elseif($item->booking_stage === 'clear')
+                                                                                <form method="POST" action="{{ route('booking.move.back.to.issued', $item->id) }}" class="inline-block mt-1">
+                                                                                    @csrf
+                                                                                    <button type="submit" class="btn btn-primary mr-1 mb-2">Move Back to Issued</button>
+                                                                                </form>
+                                                                                <form method="POST" action="{{ route('booking.move.back.to.booking', $item->id) }}" class="inline-block mt-1">
+                                                                                    @csrf
+                                                                                    <button type="submit" class="btn btn-secondary mr-1 mb-2">Move Back to Booking</button>
+                                                                                </form>
+                                                                            @endif
+                                                                        @endif
                                                                         @if($item->comments->count() > 0)
                                                                             @php
                                                                                 $latestComment = $item->comments->sortByDesc('date')->first();
@@ -143,6 +179,35 @@ $perm = App\Models\perm::where('role_id', $user->role_id)->where('name', "airlin
                                                                             @if($perm->edit == 1 )<a class="btn btn-warning mr-1 mb-2" href="{{ route('booking.edit',$item->id) }}" > <i data-lucide="edit" style="color: #fff" class="w-5 h-5"></i> </a>@endif
                                                                             @if($perm->view == 1)<a href="{{route('booking.detail', $item->id)}}" class="btn btn-success mr-1 mb-2"> <i data-lucide="eye" class="w-5 h-5" style="color: #fff"></i> </a>@endif
                                                                             @if($perm->delete == 1  )<a  href="{{route('booking.delete', $item->id)}}"  class="btn btn-danger mr-1 mb-2"> <i data-lucide="trash" class="w-5 h-5"></i> </a>@endif
+                                                                            @php
+                                                                                $canMoveStage = $bookingPerm && $bookingPerm->edit == 1;
+                                                                            @endphp
+                                                                            @if($canMoveStage)
+                                                                                @if($item->booking_stage === 'booking')
+                                                                                    <form method="POST" action="{{ route('booking.move.to.issued', $item->id) }}" class="inline-block mt-1">
+                                                                                        @csrf
+                                                                                        <button type="submit" class="btn btn-primary mr-1 mb-2">Move to Issued</button>
+                                                                                    </form>
+                                                                                @elseif($item->booking_stage === 'issued')
+                                                                                    <form method="POST" action="{{ route('booking.move.to.clear', $item->id) }}" class="inline-block mt-1">
+                                                                                        @csrf
+                                                                                        <button type="submit" class="btn btn-primary mr-1 mb-2">Move to Clear</button>
+                                                                                    </form>
+                                                                                    <form method="POST" action="{{ route('booking.move.back.to.booking', $item->id) }}" class="inline-block mt-1">
+                                                                                        @csrf
+                                                                                        <button type="submit" class="btn btn-secondary mr-1 mb-2">Move Back to Booking</button>
+                                                                                    </form>
+                                                                                @elseif($item->booking_stage === 'clear')
+                                                                                    <form method="POST" action="{{ route('booking.move.back.to.issued', $item->id) }}" class="inline-block mt-1">
+                                                                                        @csrf
+                                                                                        <button type="submit" class="btn btn-primary mr-1 mb-2">Move Back to Issued</button>
+                                                                                    </form>
+                                                                                    <form method="POST" action="{{ route('booking.move.back.to.booking', $item->id) }}" class="inline-block mt-1">
+                                                                                        @csrf
+                                                                                        <button type="submit" class="btn btn-secondary mr-1 mb-2">Move Back to Booking</button>
+                                                                                    </form>
+                                                                                @endif
+                                                                            @endif
                                                                             @if($item->comments->count() > 0)
                                                                                 @php
                                                                                     $latestComment = $item->comments->sortByDesc('date')->first();

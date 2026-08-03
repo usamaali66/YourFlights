@@ -79,6 +79,18 @@
                         <div class="side-menu__title"> New Booking </div>
                     </a>
                 </li>
+                <li>
+                    <a href="{{ route('booking.issued') }}" class="side-menu">
+                        <div class="side-menu__icon"> <i data-lucide="check-circle"></i> </div>
+                        <div class="side-menu__title"> Issued </div>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('booking.clear') }}" class="side-menu">
+                        <div class="side-menu__icon"> <i data-lucide="check-square"></i> </div>
+                        <div class="side-menu__title"> Clear </div>
+                    </a>
+                </li>
             </ul>
         </li>
 

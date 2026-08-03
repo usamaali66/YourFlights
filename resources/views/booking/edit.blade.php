@@ -317,8 +317,8 @@
                             </div>
                             <div class="col-span-12 lg:col-span-6">
                                 <label>Payment Type</label>
-                                <select class="tom-select w-full" name="payment_type">
-                                    <option value="">Please Select</option>
+                                <select class="tom-select w-full" name="payment_type" required>
+                                    <option value="" selected disabled>Please Select</option>
                                     <option value="Partial" {{ $booking->payment_type == 'Partial' ? 'selected' : '' }}>
                                         Partial</option>
                                     <option value="Full" {{ $booking->payment_type == 'Full' ? 'selected' : '' }}>Full

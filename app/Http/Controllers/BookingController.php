@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Passenger;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Models\perm;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +21,7 @@ class BookingController extends Controller
     public function index(Request $request)
     {
        $query = Booking::with('user', 'comments.user')
+                    ->where('booking_stage', 'booking')
                     ->latest();
 
     // Filter by Invoice Number
@@ -96,7 +98,7 @@ class BookingController extends Controller
             'sale_price' => 'required',
             'supplier_cost' => 'required',
             'profit' => 'required',
-            'payment_type' => 'required',
+            'payment_type' => ['required', 'in:Partial,Full'],
             'no_passengers' => 'required',
 
             'pass_title' => 'required|array',
@@ -121,9 +123,14 @@ class BookingController extends Controller
             $invoicestring = "YFHL1";
         }
 
+       $bookingStage = $request->payment_type === 'Full' && config('app.booking_auto_move_full_to_issued', false)
+            ? 'issued'
+            : 'booking';
+
        $booking = Booking::create([
             'supplier_id' => $request->supplier_id,
             'user_id' => Auth::user()->id,
+            'booking_stage' => $bookingStage,
             'title' => $request->title,
             'invoice_number' => $invoicestring,
             'cus_name' => $request->cus_name,
@@ -213,7 +220,7 @@ public function update(Request $request, $id)
         'sale_price' => 'required',
         'supplier_cost' => 'required',
         'profit' => 'required',
-        'payment_type' => 'required',
+        'payment_type' => ['required', 'in:Partial,Full'],
         'no_passengers' => 'required',
 
         'pass_title' => 'required|array',
@@ -226,9 +233,13 @@ public function update(Request $request, $id)
     $booking = Booking::findOrFail($id);
 
     $profit = $request->sale_price - $request->supplier_cost;
+    $bookingStage = $request->payment_type === 'Full' && config('app.booking_auto_move_full_to_issued', false)
+        ? 'issued'
+        : $booking->booking_stage;
 
     $booking->update([
         'supplier_id' => $request->supplier_id,
+        'user_id' => $request->user_id,
         'title' => $request->title,
         'cus_name' => $request->cus_name,
         'phone' => $request->phone,
@@ -249,6 +260,7 @@ public function update(Request $request, $id)
         'supplier_cost' => $request->supplier_cost,
         'profit' => $profit,
         'payment_type' => $request->payment_type,
+        'booking_stage' => $bookingStage,
         'recived_amount' => $request->recived_amount,
         'remaining_amount' => $request->remaining_amount,
         'due_date' => Carbon::parse($request->due_date)->format('Y-m-d'),
@@ -286,6 +298,148 @@ public function update(Request $request, $id)
        Alert::success('Success','Booking Deleted Successfully!');
        return redirect()->route('booking.index');
     }
+
+    public function issued(Request $request)
+    {
+        $query = Booking::with('user', 'comments.user')->where('booking_stage', 'issued')->latest();
+
+        if ($request->filled('invoice_number')) {
+            $query->where('invoice_number', 'like', '%' . $request->invoice_number . '%');
+        }
+        if ($request->filled('date_from')) {
+            $query->whereDate('created_at', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('created_at', '<=', $request->date_to);
+        }
+        if ($request->filled('cus_name')) {
+            $query->where('cus_name', 'like', '%' . $request->cus_name . '%');
+        }
+        if ($request->filled('phone')) {
+            $query->where('phone', 'like', '%' . $request->phone . '%');
+        }
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->user_id);
+        }
+
+        $srno = 1;
+        $booking = $query->get();
+        $users = User::all();
+
+        return view('booking.index', compact('booking', 'users', 'srno'))->with('stageView', 'issued');
+    }
+
+    public function clear(Request $request)
+    {
+        $query = Booking::with('user', 'comments.user')->where('booking_stage', 'clear')->latest();
+
+        if ($request->filled('invoice_number')) {
+            $query->where('invoice_number', 'like', '%' . $request->invoice_number . '%');
+        }
+        if ($request->filled('date_from')) {
+            $query->whereDate('created_at', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('created_at', '<=', $request->date_to);
+        }
+        if ($request->filled('cus_name')) {
+            $query->where('cus_name', 'like', '%' . $request->cus_name . '%');
+        }
+        if ($request->filled('phone')) {
+            $query->where('phone', 'like', '%' . $request->phone . '%');
+        }
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->user_id);
+        }
+
+        $srno = 1;
+        $booking = $query->get();
+        $users = User::all();
+
+        return view('booking.index', compact('booking', 'users', 'srno'))->with('stageView', 'clear');
+    }
+
+    public function moveToIssued($id)
+    {
+        $booking = Booking::findOrFail($id);
+        if (!Auth::user() || !self::canMoveStage(Auth::user())) {
+            Alert::error('Opps', "You can't perform this operation");
+            return back();
+        }
+
+        if ($booking->booking_stage === 'booking') {
+            $booking->update(['booking_stage' => 'issued']);
+            Alert::success('Success', 'Booking moved to Issued successfully!');
+        } else {
+            Alert::error('Opps', 'Invalid booking stage transition.');
+        }
+
+        return back();
+    }
+
+    public function moveToClear($id)
+    {
+        $booking = Booking::findOrFail($id);
+        if (!Auth::user() || !self::canMoveStage(Auth::user())) {
+            Alert::error('Opps', "You can't perform this operation");
+            return back();
+        }
+
+        if ($booking->booking_stage === 'issued') {
+            $booking->update(['booking_stage' => 'clear']);
+            Alert::success('Success', 'Booking moved to Clear successfully!');
+        } else {
+            Alert::error('Opps', 'Invalid booking stage transition.');
+        }
+
+        return back();
+    }
+
+    public function moveBackToBooking($id)
+    {
+        $booking = Booking::findOrFail($id);
+        if (!Auth::user() || !self::canMoveStage(Auth::user())) {
+            Alert::error('Opps', "You can't perform this operation");
+            return back();
+        }
+
+        if (in_array($booking->booking_stage, ['issued', 'clear'])) {
+            $booking->update(['booking_stage' => 'booking']);
+            Alert::success('Success', 'Booking moved back to Booking successfully!');
+        } else {
+            Alert::error('Opps', 'Invalid booking stage transition.');
+        }
+
+        return back();
+    }
+
+    public function moveBackToIssued($id)
+    {
+        $booking = Booking::findOrFail($id);
+        if (!Auth::user() || !self::canMoveStage(Auth::user())) {
+            Alert::error('Opps', "You can't perform this operation");
+            return back();
+        }
+
+        if ($booking->booking_stage === 'clear') {
+            $booking->update(['booking_stage' => 'issued']);
+            Alert::success('Success', 'Booking moved back to Issued successfully!');
+        } else {
+            Alert::error('Opps', 'Invalid booking stage transition.');
+        }
+
+        return back();
+    }
+
+    private static function canMoveStage($user)
+    {
+        $perm = perm::where('role_id', $user->role_id)
+            ->whereIn('name', ['booking.move_stage', 'booking'])
+            ->first();
+
+        return $perm && $perm->edit == 1;
+    }
+
      public function ckeditor(Request $request)
     {
         if ($request->hasFile('upload')) {

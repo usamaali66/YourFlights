@@ -233,8 +233,8 @@
                                     <label> Payment Type</label>
                                     <div class="mt-2">
                                         <select data-placeholder="Select Payment Type" class="tom-select w-full"
-                                            name="payment_type">
-                                            <option>Please Select</option>
+                                            name="payment_type" required>
+                                            <option value="" selected disabled>Please Select</option>
                                             <option value="Partial">Partial</option>
                                             <option value="Full">Full</option>
 

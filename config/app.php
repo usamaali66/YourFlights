@@ -41,6 +41,8 @@ return [
 
     'debug' => (bool) env('APP_DEBUG', false),
 
+    'booking_auto_move_full_to_issued' => env('BOOKING_AUTO_MOVE_FULL_TO_ISSUED', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application URL

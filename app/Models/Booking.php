@@ -32,6 +32,7 @@ class Booking extends Model
 'supplier_cost',
 'profit',
 'payment_type',
+'booking_stage',
 'recived_amount',
 'remaining_amount',
 'due_date',
