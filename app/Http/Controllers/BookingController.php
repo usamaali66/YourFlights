@@ -11,6 +11,7 @@ use App\Models\perm;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use RealRashid\SweetAlert\Facades\Alert;
 
 class BookingController extends Controller
@@ -127,50 +128,57 @@ class BookingController extends Controller
             ? 'issued'
             : 'booking';
 
-       $booking = Booking::create([
-            'supplier_id' => $request->supplier_id,
-            'user_id' => Auth::user()->id,
-            'booking_stage' => $bookingStage,
-            'title' => $request->title,
-            'invoice_number' => $invoicestring,
-            'cus_name' => $request->cus_name,
-            'phone' => $request->phone,
-            'email' => $request->email,
-            'post_code' => $request->post_code,
-            'baggage' => $request->baggage,
-            'booking_conf_num' => $request->booking_conf_num,
-            'dept_loc' => $request->dept_loc,
-            'dest_loc' => $request->dest_loc,
-            'dept_date' => Carbon::parse($request->dept_date)->format('Y-m-d'),
-            'return_date' => Carbon::parse($request->return_date)->format('Y-m-d'),
-            'flight_type' => $request->flight_type ,
-            'flight_class'  => $request->flight_class,
-            'stop_over' => $request->stop_over,
-            'airline_id'  => $request->airline_id,
-            'flight_details'  => $request->flight_details,
-            'sale_price'  => $request->sale_price,
-            'supplier_cost' => $request->supplier_cost,
-            'profit' => $profit,
-            'payment_type' => $request->payment_type,
-            'recived_amount' => $request->recived_amount,
-            'remaining_amount' => $request->remaining_amount,
-            'due_date' => Carbon::parse($request->due_date)->format('Y-m-d'),
-            'no_passengers' => $request->no_passengers,
-        ]);
-        foreach ($request->pass_title as $index => $title) {
-        Passenger::create([
-            'booking_id' => $booking->id,
-            'title' => $title,
-            'f_name' => $request->pass_first_name[$index],
-            'm_name' => $request->pass_m_name[$index] ?? null,
-            'sr_name' => $request->pass_sr_name[$index],
-            'age' => $request->pass_age[$index],
-            'price' => $request->pass_price[$index],
-        ]);
-    }
+       $booking = DB::transaction(function () use ($request, $invoicestring, $bookingStage, $profit) {
+           $booking = Booking::create([
+                'supplier_id' => $request->supplier_id,
+                'user_id' => Auth::user()->id,
+                'booking_stage' => $bookingStage,
+                'title' => $request->title,
+                'invoice_number' => $invoicestring,
+                'cus_name' => $request->cus_name,
+                'phone' => $request->phone,
+                'email' => $request->email,
+                'post_code' => $request->post_code,
+                'baggage' => $request->baggage,
+                'booking_conf_num' => $request->booking_conf_num,
+                'dept_loc' => $request->dept_loc,
+                'dest_loc' => $request->dest_loc,
+                'dept_date' => Carbon::parse($request->dept_date)->format('Y-m-d'),
+                'return_date' => $request->filled('return_date') ? Carbon::parse($request->return_date)->format('Y-m-d') : null,
+                'flight_type' => $request->flight_type ,
+                'flight_class'  => $request->flight_class,
+                'stop_over' => $request->stop_over,
+                'airline_id'  => $request->airline_id,
+                'flight_details'  => $request->flight_details,
+                'sale_price'  => $request->sale_price,
+                'supplier_cost' => $request->supplier_cost,
+                'profit' => $profit,
+                'payment_type' => $request->payment_type,
+                'recived_amount' => $request->recived_amount,
+                'remaining_amount' => $request->remaining_amount,
+                'due_date' => $request->filled('due_date') ? Carbon::parse($request->due_date)->format('Y-m-d') : null,
+                'no_passengers' => $request->no_passengers,
+            ]);
+
+            foreach ($request->pass_title as $index => $title) {
+                Passenger::create([
+                    'booking_id' => $booking->id,
+                    'title' => $title,
+                    'f_name' => $request->pass_first_name[$index],
+                    'm_name' => $request->pass_m_name[$index] ?? null,
+                    'sr_name' => $request->pass_sr_name[$index],
+                    'age' => $request->pass_age[$index],
+                    'price' => $request->pass_price[$index],
+                ]);
+            }
+
+            return $booking;
+       });
+
         Alert::success('Success', "New Booking Added!");
         return redirect()->route('booking.index');
     }
+
 
     /**
      * Display the specified resource.
@@ -188,12 +196,11 @@ class BookingController extends Controller
     public function edit( $id)
     {
         $users = User::all();
-        $booking = Booking::with('comments.user')->findOrFail($id);
+        $booking = Booking::with(['comments.user', 'passengers'])->findOrFail($id);
         $airlines = Airline::all();
         $supplier = Supplier::all();
-        $passengers = Passenger::where('booking_id', $booking->id)->get();
 
-        return view('booking.edit', compact('booking', 'airlines', 'supplier', 'passengers', 'users'));
+        return view('booking.edit', compact('booking', 'airlines', 'supplier',  'users'));
     }
 
     /**
@@ -201,6 +208,7 @@ class BookingController extends Controller
      */
 public function update(Request $request, $id)
 {
+    // dd($request->all());
     $request->validate([
         'supplier_id' => 'required',
         'title' => 'required',
@@ -232,56 +240,74 @@ public function update(Request $request, $id)
 
     $booking = Booking::findOrFail($id);
 
+    // TEMP DEBUG — remove once the passenger-saving issue is confirmed fixed.
+    \Log::info('booking.update payload', [
+        'booking_id' => $id,
+        'no_passengers' => $request->no_passengers,
+        'pass_title' => $request->pass_title,
+        'pass_first_name' => $request->pass_first_name,
+        'pass_sr_name' => $request->pass_sr_name,
+        'pass_age' => $request->pass_age,
+        'pass_price' => $request->pass_price,
+    ]);
+
     $profit = $request->sale_price - $request->supplier_cost;
     $bookingStage = $request->payment_type === 'Full' && config('app.booking_auto_move_full_to_issued', false)
         ? 'issued'
         : $booking->booking_stage;
 
-    $booking->update([
-        'supplier_id' => $request->supplier_id,
-        'user_id' => $request->user_id,
-        'title' => $request->title,
-        'cus_name' => $request->cus_name,
-        'phone' => $request->phone,
-        'email' => $request->email,
-        'post_code' => $request->post_code,
-        'baggage' => $request->baggage,
-        'booking_conf_num' => $request->booking_conf_num,
-        'stop_over' => $request->stop_over,
-        'dept_loc' => $request->dept_loc,
-        'dest_loc' => $request->dest_loc,
-        'dept_date' => Carbon::parse($request->dept_date)->format('Y-m-d'),
-        'return_date' => Carbon::parse($request->return_date)->format('Y-m-d'),
-        'flight_type' => $request->flight_type,
-        'flight_class' => $request->flight_class,
-        'airline_id' => $request->airline_id,
-        'flight_details' => $request->flight_details,
-        'sale_price' => $request->sale_price,
-        'supplier_cost' => $request->supplier_cost,
-        'profit' => $profit,
-        'payment_type' => $request->payment_type,
-        'booking_stage' => $bookingStage,
-        'recived_amount' => $request->recived_amount,
-        'remaining_amount' => $request->remaining_amount,
-        'due_date' => Carbon::parse($request->due_date)->format('Y-m-d'),
-        'no_passengers' => $request->no_passengers,
-    ]);
-
-    // Delete existing passengers
-    $booking->passengers()->delete();
-
-    // Recreate passengers
-    foreach ($request->pass_title as $index => $title) {
-        Passenger::create([
-            'booking_id' => $booking->id,
-            'title' => $title,
-            'f_name' => $request->pass_first_name[$index],
-            'm_name' => $request->pass_m_name[$index] ?? null,
-            'sr_name' => $request->pass_sr_name[$index],
-            'age' => $request->pass_age[$index],
-            'price' => $request->pass_price[$index],
+    DB::transaction(function () use ($request, $booking, $profit, $bookingStage) {
+        $booking->update([
+            'supplier_id' => $request->supplier_id,
+            'title' => $request->title,
+            'cus_name' => $request->cus_name,
+            'phone' => $request->phone,
+            'email' => $request->email,
+            'post_code' => $request->post_code,
+            'baggage' => $request->baggage,
+            'booking_conf_num' => $request->booking_conf_num,
+            'stop_over' => $request->stop_over,
+            'dept_loc' => $request->dept_loc,
+            'dest_loc' => $request->dest_loc,
+            'dept_date' => Carbon::parse($request->dept_date)->format('Y-m-d'),
+            'return_date' => $request->filled('return_date') ? Carbon::parse($request->return_date)->format('Y-m-d') : null,
+            'flight_type' => $request->flight_type,
+            'flight_class' => $request->flight_class,
+            'airline_id' => $request->airline_id,
+            'flight_details' => $request->flight_details,
+            'sale_price' => $request->sale_price,
+            'supplier_cost' => $request->supplier_cost,
+            'profit' => $profit,
+            'payment_type' => $request->payment_type,
+            'booking_stage' => $bookingStage,
+            'recived_amount' => $request->recived_amount,
+            'remaining_amount' => $request->remaining_amount,
+            'due_date' => $request->filled('due_date') ? Carbon::parse($request->due_date)->format('Y-m-d') : null,
+            'no_passengers' => $request->no_passengers,
         ]);
-    }
+
+        // Delete existing passengers
+        $booking->passengers()->delete();
+
+        // Recreate passengers
+        foreach ($request->pass_title as $index => $title) {
+            // Skip a fully-blank row (e.g. a "no_passengers" count increased
+            // but the row was never filled in) instead of saving empty data
+            if (blank($title) && blank($request->pass_first_name[$index] ?? null)) {
+                continue;
+            }
+
+            Passenger::create([
+                'booking_id' => $booking->id,
+                'title' => $title,
+                'f_name' => $request->pass_first_name[$index] ?? null,
+                'm_name' => $request->pass_m_name[$index] ?? null,
+                'sr_name' => $request->pass_sr_name[$index] ?? null,
+                'age' => $request->pass_age[$index] ?? null,
+                'price' => $request->pass_price[$index] ?? null,
+            ]);
+        }
+    });
 
     Alert::success('Updated', "Booking updated successfully!");
     return redirect()->route('booking.index');

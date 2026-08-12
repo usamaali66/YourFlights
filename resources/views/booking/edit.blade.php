@@ -76,8 +76,9 @@
                                                             @php
                                                             $user = Auth::user();
                                                         @endphp
-                        @if($user->role_id == 1)
+                       
                         <div class="grid grid-cols-12 gap-6 mt-3">
+                             @if($user->role_id == 1)
                             <div class="col-span-12 lg:col-span-6">
                                 <label>Users</label>
                                 <select class="tom-select w-full" name="user_id">
@@ -91,6 +92,7 @@
                                 </select>
                             </div>
                             @endif
+
                             <div class="col-span-12 lg:col-span-6">
                                 <label>Supplier</label>
                                 <select class="tom-select w-full" name="supplier_id">
@@ -122,7 +124,9 @@
                             <div class="col-span-12 lg:col-span-6">
                                 <label>Customer Name</label>
                                 <input name="cus_name" type="text" class="form-control"
-                                    value="{{ old('cus_name', $booking->cus_name) }}">
+                            
+                            
+                              value="{{ old('cus_name', $booking->cus_name) }}">
                             </div>
                             <div class="col-span-12 lg:col-span-6">
                                 <label>Phone</label>
@@ -250,49 +254,61 @@
                         </div>
 
                         <h3 class="mt-5">Passengers</h3>
+                        @php
+                            $oldPassengerCount = count(old('pass_title', []));
+                            $bookingPassengerCount = $booking->passengers->count();
+                            $passengerCount = max($oldPassengerCount, $bookingPassengerCount);
+                        @endphp
                         <div id="passenger_fields_container" class="mt-5">
-                            @if (!empty($booking->passengers) && count($booking->passengers) > 0)
-                                @foreach ($booking->passengers as $index => $passenger)
-                                    <h4 class="mt-5">Passenger {{ $index + 1 }}</h4>
-                                    <div class="grid grid-cols-12 gap-6 mt-3">
-                                        <div class="col-span-12 lg:col-span-2">
-                                            <label>Title</label>
-                                            <select class="tom-select w-full" name="pass_title[]">
-                                                @foreach (['Mr', 'Mrs', 'Miss', 'Mstr', 'Dr', 'Ms'] as $title)
-                                                    <option value="{{ $title }}"
-                                                        {{ $passenger->pass_title == $title ? 'selected' : '' }}>
-                                                        {{ $title }}</option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                        <div class="col-span-12 lg:col-span-2">
-                                            <label class="form-label">First Name</label>
-                                            <input name="pass_first_name[]" type="text" class="form-control"
-                                                value="{{ $passenger->f_name }}">
-                                        </div>
-                                        <div class="col-span-12 lg:col-span-2">
-                                            <label class="form-label">Middle Name</label>
-                                            <input name="pass_m_name[]" type="text" class="form-control"
-                                                value="{{ $passenger->m_name }}">
-                                        </div>
-                                        <div class="col-span-12 lg:col-span-2">
-                                            <label class="form-label">Sr. Name</label>
-                                            <input name="pass_sr_name[]" type="text" class="form-control"
-                                                value="{{ $passenger->sr_name }}">
-                                        </div>
-                                        <div class="col-span-12 lg:col-span-2">
-                                            <label class="form-label">Age</label>
-                                            <input name="pass_age[]" type="date" class="form-control"
-                                                value="{{ $passenger->age }}">
-                                        </div>
-                                        <div class="col-span-12 lg:col-span-2">
-                                            <label class="form-label">Price</label>
-                                            <input name="pass_price[]" type="text" class="form-control pass_price"
-                                                value="{{ $passenger->price }}">
-                                        </div>
+                            @for ($index = 0; $index < $passengerCount; $index++)
+                                @php
+                                    $passenger = $booking->passengers->get($index);
+                                    $passTitle = old('pass_title.' . $index, $passenger?->title);
+                                    $passFirstName = old('pass_first_name.' . $index, $passenger?->f_name);
+                                    $passMiddleName = old('pass_m_name.' . $index, $passenger?->m_name);
+                                    $passSrName = old('pass_sr_name.' . $index, $passenger?->sr_name);
+                                    $passAge = old('pass_age.' . $index, $passenger?->age);
+                                    $passPrice = old('pass_price.' . $index, $passenger?->price);
+                                @endphp
+                                <h4 class="mt-5">Passenger {{ $index + 1 }}</h4>
+                                <div class="grid grid-cols-12 gap-6 mt-3">
+                                    <div class="col-span-12 lg:col-span-2">
+                                        <label>Title</label>
+                                        <select class="tom-select w-full" name="pass_title[]">
+                                            @foreach (['Mr', 'Mrs', 'Miss', 'Mstr', 'Dr', 'Ms'] as $title)
+                                                <option value="{{ $title }}"
+                                                    {{ $passTitle == $title ? 'selected' : '' }}>
+                                                    {{ $title }}</option>
+                                            @endforeach
+                                        </select>
                                     </div>
-                                @endforeach
-                            @endif
+                                    <div class="col-span-12 lg:col-span-2">
+                                        <label class="form-label">First Name</label>
+                                        <input name="pass_first_name[]" type="text" class="form-control"
+                                            value="{{ $passFirstName }}">
+                                    </div>
+                                    <div class="col-span-12 lg:col-span-2">
+                                        <label class="form-label">Middle Name</label>
+                                        <input name="pass_m_name[]" type="text" class="form-control"
+                                            value="{{ $passMiddleName }}">
+                                    </div>
+                                    <div class="col-span-12 lg:col-span-2">
+                                        <label class="form-label">Sr. Name</label>
+                                        <input name="pass_sr_name[]" type="text" class="form-control"
+                                            value="{{ $passSrName }}">
+                                    </div>
+                                    <div class="col-span-12 lg:col-span-2">
+                                        <label class="form-label">Age</label>
+                                        <input name="pass_age[]" type="date" class="form-control"
+                                            value="{{ $passAge }}">
+                                    </div>
+                                    <div class="col-span-12 lg:col-span-2">
+                                        <label class="form-label">Price</label>
+                                        <input name="pass_price[]" type="text" class="form-control pass_price"
+                                            value="{{ $passPrice }}">
+                                    </div>
+                                </div>
+                            @endfor
                         </div>
 
 
@@ -718,8 +734,24 @@
             }
 
             let container = $('#passenger_fields_container');
-            let initialCount = {{ count($booking->passengers ?? []) }};
+            let bookingPassengerCount = {{ $booking->passengers->count() }};
+            let oldPassengerCount = {{ count(old('pass_title', [])) }};
+            let initialCount = Math.max(bookingPassengerCount, oldPassengerCount);
             let currentCount = initialCount;
+
+            // The "Number of Passengers" input can hold a stale value (e.g. it was
+            // saved as 2 previously even though only 1 passenger row exists). If we
+            // only react to the 'input' event, a user who never actually changes the
+            // number (because it already shows the value they want) never gets the
+            // missing row appended, and that passenger's data is silently never
+            // submitted. Reconcile on load instead of waiting for an 'input' event.
+            let displayedCount = parseInt($('#no_passengers').val());
+            if (!isNaN(displayedCount) && displayedCount > currentCount) {
+                for (let i = currentCount; i < displayedCount; i++) {
+                    container.append(getPassengerFieldHTML(i + 1));
+                }
+                currentCount = displayedCount;
+            }
 
             $('#no_passengers').on('input', function() {
                 let newCount = parseInt($(this).val());
@@ -743,15 +775,17 @@
                 currentCount = newCount;
             });
 
-            // Initialize tom-select after appending new selects
-            container.on('DOMNodeInserted', function() {
-                $('.tom-select').each(function() {
+            // Initialize tom-select after appending new selects (MutationObserver replaces
+            // the deprecated/unreliable DOMNodeInserted event)
+            const passengerObserver = new MutationObserver(function() {
+                container.find('.tom-select').each(function() {
                     if (!$(this).hasClass('ts-initialized')) {
                         new TomSelect(this, {});
                         $(this).addClass('ts-initialized');
                     }
                 });
             });
+            passengerObserver.observe(container[0], { childList: true });
         });
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ckeditor/4.9.0/ckeditor.js"

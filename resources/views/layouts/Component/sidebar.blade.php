@@ -85,12 +85,14 @@
                         <div class="side-menu__title"> Issued </div>
                     </a>
                 </li>
-                <li>
-                    <a href="{{ route('booking.clear') }}" class="side-menu">
-                        <div class="side-menu__icon"> <i data-lucide="check-square"></i> </div>
-                        <div class="side-menu__title"> Clear </div>
-                    </a>
-                </li>
+                @if(auth()->user()->role_id == 1)
+                    <li>
+                        <a href="{{ route('booking.clear') }}" class="side-menu">
+                            <div class="side-menu__icon"> <i data-lucide="check-square"></i> </div>
+                            <div class="side-menu__title"> Clear </div>
+                        </a>
+                    </li>
+                @endif
             </ul>
         </li>
 
