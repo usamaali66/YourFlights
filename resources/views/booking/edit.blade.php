@@ -370,6 +370,13 @@
                             </div>
                         </div>
 
+                        <div class="grid grid-cols-12 gap-6 mt-3">
+                            <div class="col-span-12">
+                                <label>Airline Segments</label>
+                                <textarea id="airline_segments" name="airline_segments" class="form-control ckeditor">{{ old('airline_segments', $booking->airline_segments) }}</textarea>
+                            </div>
+                        </div>
+
                         <div class="flex flex-wrap items-center gap-2 mt-5">
                             <button type="submit" class="btn btn-primary">Update Booking</button>
                             <button type="button" class="btn btn-secondary" onclick='openCommentModal({{ $booking->id }}, @json($booking->cus_name))'>Add Comment</button>
@@ -788,18 +795,25 @@
             passengerObserver.observe(container[0], { childList: true });
         });
     </script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/ckeditor/4.9.0/ckeditor.js"
-        integrity="sha512-x9cTrtvYtEBMlCpiMPiN66HsNQ0Rf2l9eeFeExYmOWdPFjPrT5a9UPdLTZ+tdxtmE5eeKIril3xXFJGSYKXTYA=="
-        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.ckeditor.com/4.22.1/full/ckeditor.js"></script>
     <script>
         $(document).ready(function() {
-            $('.ckeditor').ckeditor();
-        });
-    </script>
-    <script type="text/javascript">
-        CKEDITOR.replace('description', {
-            filebrowserUploadUrl: "{{ route('ckeditor', ['_token' => csrf_token()]) }}",
-            filebrowserUploadMethod: 'form'
+            $('textarea.ckeditor').each(function() {
+                if (!CKEDITOR.instances[this.name]) {
+                    CKEDITOR.replace(this.name, {
+                        extraPlugins: 'uploadimage,image2,uploadwidget',
+                        filebrowserUploadUrl: "{{ route('ckeditor', ['_token' => csrf_token()]) }}",
+                        filebrowserImageUploadUrl: "{{ route('ckeditor', ['_token' => csrf_token()]) }}",
+                        filebrowserUploadMethod: 'form',
+                        uploadUrl: "{{ route('ckeditor', ['_token' => csrf_token()]) }}",
+                        toolbar: [
+                            ['Source', '-', 'Bold', 'Italic', 'Underline'],
+                            ['Image', 'UploadImage', 'Table', 'Link', 'Unlink'],
+                            ['JustifyLeft', 'JustifyCenter', 'JustifyRight']
+                        ]
+                    });
+                }
+            });
         });
     </script>
 @endsection

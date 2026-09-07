@@ -197,6 +197,9 @@ Fax: (123) 456-7890
     @else
     N/A
 @endif <br>
+@if($booking->payment_type == "Partial" || !empty($booking->due_date))
+<strong>Due Date:</strong> {{ $booking->due_date ? \Carbon\Carbon::parse($booking->due_date)->format('d M Y') : 'N/A' }} <br>
+@endif
 
 </div>
 </div>
@@ -204,6 +207,13 @@ Fax: (123) 456-7890
 
 
 <div class="invoice-content">
+
+@if(!empty($booking->airline_segments))
+    <div class="mt-4 mb-4">
+        <p style="color: #000"><b>Airline Segments: </b></p>
+        <div style="color: #000">{!! $booking->airline_segments !!}</div>
+    </div>
+@endif
 
 <div class="table-responsive">
 <table class="table table-invoice">

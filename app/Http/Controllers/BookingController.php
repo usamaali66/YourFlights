@@ -96,6 +96,7 @@ class BookingController extends Controller
             'flight_class' => 'required',
             'airline_id' => 'required',
             'flight_details' => 'required',
+            'airline_segments' => 'nullable|string',
             'sale_price' => 'required',
             'supplier_cost' => 'required',
             'profit' => 'required',
@@ -150,6 +151,7 @@ class BookingController extends Controller
                 'stop_over' => $request->stop_over,
                 'airline_id'  => $request->airline_id,
                 'flight_details'  => $request->flight_details,
+                'airline_segments' => $request->airline_segments,
                 'sale_price'  => $request->sale_price,
                 'supplier_cost' => $request->supplier_cost,
                 'profit' => $profit,
@@ -225,6 +227,7 @@ public function update(Request $request, $id)
         'flight_class' => 'required',
         'airline_id' => 'required',
         'flight_details' => 'required',
+        'airline_segments' => 'nullable|string',
         'sale_price' => 'required',
         'supplier_cost' => 'required',
         'profit' => 'required',
@@ -275,6 +278,7 @@ public function update(Request $request, $id)
             'flight_class' => $request->flight_class,
             'airline_id' => $request->airline_id,
             'flight_details' => $request->flight_details,
+            'airline_segments' => $request->airline_segments,
             'sale_price' => $request->sale_price,
             'supplier_cost' => $request->supplier_cost,
             'profit' => $profit,
@@ -472,12 +476,17 @@ public function update(Request $request, $id)
             $originName = $request->file('upload')->getClientOriginalName();
             $fileName = pathinfo($originName, PATHINFO_FILENAME);
             $extension = $request->file('upload')->getClientOriginalExtension();
-            $fileName = $fileName.'_'.time().'.'.$extension;
+            $fileName = $fileName . '_' . time() . '.' . $extension;
 
-            $request->file('upload')->move('assets/blog_content', $fileName);
+            $uploadPath = public_path('assets/blog_content');
+            if (!file_exists($uploadPath)) {
+                mkdir($uploadPath, 0777, true);
+            }
+
+            $request->file('upload')->move($uploadPath, $fileName);
 
             $CKEditorFuncNum = $request->input('CKEditorFuncNum');
-            $url = asset('/assets/flight_content/'.$fileName);
+            $url = asset('/assets/blog_content/' . $fileName);
             $msg = 'Image uploaded successfully';
             $response = "<script>window.parent.CKEDITOR.tools.callFunction($CKEditorFuncNum, '$url', '$msg')</script>";
 

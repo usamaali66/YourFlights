@@ -111,7 +111,9 @@ $bookingPerm = App\Models\perm::where('role_id', $user->role_id)->whereIn('name'
                                                                     <td>{{$item->phone}}</td>
                                                                     <td>{{$item->user->name}}</td>
                                                                             <td>
-                                                                        @if($perm->edit == 1 )<a class="btn btn-warning mr-1 mb-2" href="{{ route('booking.edit',$item->id) }}" > <i data-lucide="edit" style="color: #fff" class="w-5 h-5"></i> </a>@endif
+                                                                        @if(($item->booking_stage !== 'issued' && $item->booking_stage !== 'clear') || auth()->user()->role_id == 1)
+                                                                            @if($perm->edit == 1 )<a class="btn btn-warning mr-1 mb-2" href="{{ route('booking.edit',$item->id) }}" > <i data-lucide="edit" style="color: #fff" class="w-5 h-5"></i> </a>@endif
+                                                                        @endif
                                                                         @if($perm->view == 1)<a href="{{route('booking.detail', $item->id)}}" class="btn btn-success mr-1 mb-2"> <i data-lucide="eye" class="w-5 h-5" style="color: #fff"></i> </a>@endif
                                                                         @if($perm->delete == 1  )<a  href="{{route('booking.delete', $item->id)}}"  class="btn btn-danger mr-1 mb-2"> <i data-lucide="trash" class="w-5 h-5"></i> </a>@endif
                                                                         @php
@@ -176,7 +178,9 @@ $bookingPerm = App\Models\perm::where('role_id', $user->role_id)->whereIn('name'
                                                                         <td>{{$item->phone}}</td>
                                                                         <td>{{$item->user->name}}</td>
                                                                         <td>
-                                                                            @if($perm->edit == 1 )<a class="btn btn-warning mr-1 mb-2" href="{{ route('booking.edit',$item->id) }}" > <i data-lucide="edit" style="color: #fff" class="w-5 h-5"></i> </a>@endif
+                                                                            @if(($item->booking_stage !== 'issued' && $item->booking_stage !== 'clear') || auth()->user()->role_id == 1)
+                                                                                @if($perm->edit == 1 )<a class="btn btn-warning mr-1 mb-2" href="{{ route('booking.edit',$item->id) }}" > <i data-lucide="edit" style="color: #fff" class="w-5 h-5"></i> </a>@endif
+                                                                            @endif
                                                                             @if($perm->view == 1)<a href="{{route('booking.detail', $item->id)}}" class="btn btn-success mr-1 mb-2"> <i data-lucide="eye" class="w-5 h-5" style="color: #fff"></i> </a>@endif
                                                                             @if($perm->delete == 1  )<a  href="{{route('booking.delete', $item->id)}}"  class="btn btn-danger mr-1 mb-2"> <i data-lucide="trash" class="w-5 h-5"></i> </a>@endif
                                                                             @php
@@ -189,22 +193,22 @@ $bookingPerm = App\Models\perm::where('role_id', $user->role_id)->whereIn('name'
                                                                                         <button type="submit" class="btn btn-primary mr-1 mb-2">Move to Issued</button>
                                                                                     </form>
                                                                                 @elseif($item->booking_stage === 'issued')
+                                                                                    <form method="POST" action="{{ route('booking.move.to.clear', $item->id) }}" class="inline-block mt-1">
+                                                                                        @csrf
+                                                                                        <button type="submit" class="btn btn-primary mr-1 mb-2">Move to Clear</button>
+                                                                                    </form>
                                                                                     @if(auth()->user()->role_id == 1)
-                                                                                        <form method="POST" action="{{ route('booking.move.to.clear', $item->id) }}" class="inline-block mt-1">
-                                                                                            @csrf
-                                                                                            <button type="submit" class="btn btn-primary mr-1 mb-2">Move to Clear</button>
-                                                                                        </form>
                                                                                         <form method="POST" action="{{ route('booking.move.back.to.booking', $item->id) }}" class="inline-block mt-1">
                                                                                             @csrf
                                                                                             <button type="submit" class="btn btn-secondary mr-1 mb-2">Move Back to Booking</button>
                                                                                         </form>
                                                                                     @endif
                                                                                 @elseif($item->booking_stage === 'clear')
-                                                                                    <form method="POST" action="{{ route('booking.move.back.to.issued', $item->id) }}" class="inline-block mt-1">
-                                                                                        @csrf
-                                                                                        <button type="submit" class="btn btn-primary mr-1 mb-2">Move Back to Issued</button>
-                                                                                    </form>
                                                                                     @if(auth()->user()->role_id == 1)
+                                                                                        <form method="POST" action="{{ route('booking.move.back.to.issued', $item->id) }}" class="inline-block mt-1">
+                                                                                            @csrf
+                                                                                            <button type="submit" class="btn btn-primary mr-1 mb-2">Move Back to Issued</button>
+                                                                                        </form>
                                                                                         <form method="POST" action="{{ route('booking.move.back.to.booking', $item->id) }}" class="inline-block mt-1">
                                                                                             @csrf
                                                                                             <button type="submit" class="btn btn-secondary mr-1 mb-2">Move Back to Booking</button>

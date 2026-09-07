@@ -28,6 +28,7 @@ class Booking extends Model
 'flight_class',
 'airline_id',
 'flight_details',
+'airline_segments',
 'sale_price',
 'supplier_cost',
 'profit',
