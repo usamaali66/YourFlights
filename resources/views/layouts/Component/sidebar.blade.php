@@ -17,7 +17,6 @@
         $permtask = App\Models\perm::where('role_id', $user->role_id)->where('name', "task")->first();
         $permairline = App\Models\perm::where('role_id', $user->role_id)->where('name', "airline")->first();
         $permsupplier = App\Models\perm::where('role_id', $user->role_id)->where('name', "supplier")->first();
-
         ?>
         @endif
 
@@ -89,6 +88,26 @@
                     <a href="{{ route('booking.clear') }}" class="side-menu">
                         <div class="side-menu__icon"> <i data-lucide="check-square"></i> </div>
                         <div class="side-menu__title"> Clear </div>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('booking.reminder') }}" class="side-menu">
+                        <div class="side-menu__icon"> <i data-lucide="bell"></i> </div>
+                        <div class="side-menu__title"> Flight Reminder </div>
+                        @php
+                            $reminderCount = App\Models\Booking::whereNotNull('dept_date')
+                                ->whereDate('dept_date', '>=', \Carbon\Carbon::today()->addDays(2))
+                                ->whereDate('dept_date', '<=', \Carbon\Carbon::today()->addDays(7))
+                                ->when(Auth::check() && Auth::user()->role_id != 1, function ($query) {
+                                    return $query->where('user_id', Auth::id());
+                                })
+                                ->count();
+                        @endphp
+                        @if($reminderCount > 0)
+                            <span id="flight-reminder-count-badge" class="flight-reminder-badge" style="display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;background:#ef4444;color:#fff;border-radius:999px;font-size:10px;font-weight:700;line-height:1;margin-left:8px;">{{ $reminderCount }}</span>
+                        @else
+                            <span id="flight-reminder-count-badge" class="flight-reminder-badge" style="display:none;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;background:#ef4444;color:#fff;border-radius:999px;font-size:10px;font-weight:700;line-height:1;margin-left:8px;">0</span>
+                        @endif
                     </a>
                 </li>
             </ul>

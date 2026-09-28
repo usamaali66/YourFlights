@@ -18,6 +18,8 @@ $bookingPerm = App\Models\perm::where('role_id', $user->role_id)->whereIn('name'
                         Issued Bookings
                     @elseif(isset($stageView) && $stageView === 'clear')
                         Clear Bookings
+                    @elseif(isset($stageView) && $stageView === 'reminder')
+                        Flight Reminders
                     @else
                         Bookings
                     @endif
@@ -69,7 +71,11 @@ $bookingPerm = App\Models\perm::where('role_id', $user->role_id)->whereIn('name'
                                 </div>
                                 <div class="col-span-12 flex items-center gap-2">
                                     <button class="btn btn-primary" type="submit">Filter</button>
-                                    <a href="{{ route('booking.index') }}" class="btn btn-secondary">Reset</a>
+                                    @if(isset($stageView) && $stageView === 'reminder')
+                                        <a href="{{ route('booking.reminder') }}" class="btn btn-secondary">Reset</a>
+                                    @else
+                                        <a href="{{ route('booking.index') }}" class="btn btn-secondary">Reset</a>
+                                    @endif
                                 </div>
                             </form>
                                 <!-- BEGIN: Striped Rows -->

@@ -390,6 +390,59 @@ public function update(Request $request, $id)
         return view('booking.index', compact('booking', 'users', 'srno'))->with('stageView', 'clear');
     }
 
+    public function reminder(Request $request)
+    {
+        $query = Booking::with('user', 'comments.user')
+            ->whereNotNull('dept_date')
+            ->whereDate('dept_date', '>=', Carbon::today()->addDays(2))
+            ->whereDate('dept_date', '<=', Carbon::today()->addDays(7))
+            ->orderBy('dept_date', 'asc');
+
+        if (Auth::user() && Auth::user()->role_id != 1) {
+            $query->where('user_id', Auth::id());
+        }
+
+        if ($request->filled('invoice_number')) {
+            $query->where('invoice_number', 'like', '%' . $request->invoice_number . '%');
+        }
+        if ($request->filled('date_from')) {
+            $query->whereDate('dept_date', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('dept_date', '<=', $request->date_to);
+        }
+        if ($request->filled('cus_name')) {
+            $query->where('cus_name', 'like', '%' . $request->cus_name . '%');
+        }
+        if ($request->filled('phone')) {
+            $query->where('phone', 'like', '%' . $request->phone . '%');
+        }
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->user_id);
+        }
+
+        $srno = 1;
+        $booking = $query->get();
+        $users = User::all();
+
+        return view('booking.index', compact('booking', 'users', 'srno'))->with('stageView', 'reminder');
+    }
+
+    public function reminderCount()
+    {
+        $query = Booking::whereNotNull('dept_date')
+            ->whereDate('dept_date', '>=', Carbon::today()->addDays(2))
+            ->whereDate('dept_date', '<=', Carbon::today()->addDays(7));
+
+        if (Auth::check() && Auth::user()->role_id != 1) {
+            $query->where('user_id', Auth::id());
+        }
+
+        return response()->json([
+            'count' => $query->count(),
+        ]);
+    }
+
     public function moveToIssued($id)
     {
         $booking = Booking::findOrFail($id);

@@ -31,3 +31,47 @@ return false;
     $('#example').DataTable();
 });
 </script>
+<script>
+    (function () {
+        const reminderBadgeSelector = '#flight-reminder-count-badge';
+        const reminderUrl = '{{ route('booking.reminder.count') }}';
+
+        function updateReminderBadge() {
+            if (!document.querySelector(reminderBadgeSelector)) {
+                return;
+            }
+
+            fetch(reminderUrl, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(function (response) {
+                return response.json();
+            })
+            .then(function (data) {
+                const count = Number(data.count || 0);
+                const badge = document.querySelector(reminderBadgeSelector);
+
+                if (!badge) {
+                    return;
+                }
+
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.style.display = 'inline-flex';
+                } else {
+                    badge.textContent = '0';
+                    badge.style.display = 'none';
+                }
+            })
+            .catch(function () {
+                // Ignore fetch failures silently so the sidebar remains usable.
+            });
+        }
+
+        updateReminderBadge();
+        setInterval(updateReminderBadge, 30000);
+    })();
+</script>

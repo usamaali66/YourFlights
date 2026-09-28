@@ -374,6 +374,8 @@ Route::controller(DepartmentController::class)
         Route::get('index', 'index')->name('index');
         Route::get('issued', 'issued')->name('issued');
         Route::get('clear', 'clear')->name('clear');
+        Route::get('reminder', 'reminder')->name('reminder');
+        Route::get('reminder-count', 'reminderCount')->name('reminder.count');
         Route::get('create', 'create')->name('create');
         Route::post('store', 'store')->name('store');
         Route::get('/detail/{id}', 'show')->name('detail');
