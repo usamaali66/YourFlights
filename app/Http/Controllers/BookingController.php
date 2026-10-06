@@ -261,7 +261,7 @@ public function update(Request $request, $id)
 
     DB::transaction(function () use ($request, $booking, $profit, $bookingStage) {
         $booking->update([
-            'user_id' => $request->user_id,
+            'user_id' => $request->user_id ?? $booking->user_id,
             'supplier_id' => $request->supplier_id,
             'title' => $request->title,
             'cus_name' => $request->cus_name,
