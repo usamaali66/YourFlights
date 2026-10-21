@@ -92,7 +92,8 @@ $bookingPerm = App\Models\perm::where('role_id', $user->role_id)->whereIn('name'
                                                              <th class="whitespace-nowrap">Name</th>
                                                             <th class="whitespace-nowrap">Travelling Date</th>
                                                              <th class="whitespace-nowrap">Payment Type</th>
-                                                             <th class="whitespace-nowrap">Phone Number</th>
+                                                            <th class="whitespace-nowrap">Received Amount</th>
+                                                            <th class="whitespace-nowrap">Phone Number</th>
                                                              <th class="whitespace-nowrap">Agent Name</th>
                                                             <th class="whitespace-nowrap">Action</th>
                                                         </tr>
@@ -114,6 +115,7 @@ $bookingPerm = App\Models\perm::where('role_id', $user->role_id)->whereIn('name'
                                                                         @else
                                                                         <span class="btn badge bg-warning" style="color: #000">Partial Payment</span>
                                                                         @endif</td>
+                                                                    <td>{{ filled($item->recived_amount) ? '£' . $item->recived_amount : 'N/A' }}</td>
                                                                     <td>{{$item->phone}}</td>
                                                                     <td>{{$item->user->name}}</td>
                                                                             <td>
@@ -181,6 +183,7 @@ $bookingPerm = App\Models\perm::where('role_id', $user->role_id)->whereIn('name'
                                                                             @else
                                                                             <span class="btn badge bg-warning" style="color: #000">Partial Payment</span>
                                                                             @endif</td>
+                                                                        <td>{{ filled($item->recived_amount) ? '£' . $item->recived_amount : 'N/A' }}</td>
                                                                         <td>{{$item->phone}}</td>
                                                                         <td>{{$item->user->name}}</td>
                                                                         <td>
